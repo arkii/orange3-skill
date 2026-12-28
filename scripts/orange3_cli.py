@@ -525,7 +525,7 @@ def cmd_describe(args: argparse.Namespace) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 _PATH_RE = re.compile(
-    r"(?:[A-Za-z]:[\\/]|/|\.{1,2}[\\/])?[^\s'\"<>|]+\.(?:csv|tsv|tab|xlsx?|txt|json|pkl|pkcls|ows|py|conllu|docx?|pdf)$",
+    r"(?:[A-Za-z]:[\\/]|/|\.{1,2}[\\/])?[^\s'\"<>|]+\.(?:csv|tsv|tab|xlsx?|txt|json|pkl|pkcls|ows|py|conllu|docx?|pdf)(?:\.(?:gz|bz2|xz))?$",
     re.IGNORECASE,
 )
 
