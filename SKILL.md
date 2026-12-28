@@ -110,6 +110,10 @@ settings (Orange 3.41+ restores these only from *trusted* files). So:
   them from Hugging Face on first use (hundreds of MB; in mainland China set `HF_ENDPOINT` to a
   mirror). Older Orange3-Text versions sent the text to a biolab server — check `doctor` before
   using it on confidential data.
+- **Data files over 10 MB** are not auto-loaded by the File widget when a workflow opens (Orange's
+  `SIZE_LIMIT`); `build`/`run` press Reload for you (`reloaded_large_files` in the JSON), but a human
+  opening the `.ows` must click Reload. Keep coursework data under 10 MB (fewer decimals, only needed
+  columns) so the workflow opens ready to screenshot.
 - **Big tables.** Widgets run on the event loop; raise `--timeout` (default 180 s) for tens of
   thousands of rows with forests or t-SNE.
 - **Screenshots for coursework.** The headless captures are real Orange renderings and fine for

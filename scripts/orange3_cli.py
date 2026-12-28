@@ -184,13 +184,31 @@ class Runtime:
         self.app = app
         self._registry = None
         # Same organisation/application names and settings format as Orange Desktop, so
-        # QSettings (trusted workflows, widget defaults) are shared with the GUI.
+        # QSettings (the trusted-workflow list) is shared with the GUI.
         from Orange.canvas import config as orange_config
         from orangecanvas import config as oc_config
 
         self.config = orange_config.Config()
         oc_config.set_default(self.config)
         self.config.init()
+        self._isolate_widget_settings()
+
+    def _isolate_widget_settings(self) -> None:
+        """Give this process its own widget-settings folder.
+
+        Orange stores each widget's last-used settings per user and applies them to every new widget.
+        Sharing that folder would make builds depend on whatever ran before, and would overwrite the
+        defaults the user sees in Orange Desktop. Must run before any widget class is imported.
+        """
+        import atexit
+        import shutil
+        import tempfile
+
+        from orangewidget.settings import set_widget_settings_dir_components
+
+        folder = tempfile.mkdtemp(prefix="orange3-cli-")
+        atexit.register(shutil.rmtree, folder, ignore_errors=True)
+        set_widget_settings_dir_components(folder, self.config.ApplicationVersion)
 
     @property
     def registry(self) -> Any:
@@ -878,8 +896,11 @@ def _variable_or_value(widget: Any, current: Any, value: Any) -> Any:
     """Column-valued settings (plot axes, colour, group-by) hold Variable objects, not names."""
     from Orange.data import Variable
 
-    data = getattr(widget, "data", None)
-    domain = getattr(data, "domain", None)
+    domain = None
+    for attr in ("data", "dataset", "corpus", "input_data", "_data"):  # widgets name their input differently
+        domain = getattr(getattr(widget, attr, None), "domain", None)
+        if domain is not None:
+            break
     if isinstance(value, str) and domain is not None and (current is None or isinstance(current, Variable)):
         if value in domain:
             return domain[value]
@@ -1094,9 +1115,22 @@ class Session:
             scheme_load(self.scheme, fh, registry=self.rt.registry, error_handler=on_error, pickle_fallback=policy)
         for xml_id, node in zip(xml_ids, self.scheme.nodes, strict=False):
             self.ids[str(xml_id)] = node
+        reloaded = []
         for node in self.scheme.nodes:
-            self.scheme.widget_for_node(node)
+            widget = self.scheme.widget_for_node(node)
+            # File refuses to auto-load files over OWFile.SIZE_LIMIT (10 MB) when a workflow opens and waits
+            # for the user to press Reload; a headless run has no user, so press it.
+            too_big = getattr(getattr(widget, "Warning", None), "file_too_big", None)
+            if too_big is not None and too_big.is_shown() and hasattr(widget, "load_data"):
+                widget.load_data()
+                reloaded.append(node.title)
         info: dict[str, Any] = {"trusted": trusted}
+        if reloaded:
+            info["reloaded_large_files"] = reloaded
+            info["note"] = (
+                "Orange Desktop will not auto-load these files (>10 MB) when the workflow opens; "
+                "the user must press Reload in the File widget, or keep data files under 10 MB"
+            )
         if dropped:
             info["settings_not_restored"] = dropped
             info["hint"] = (
@@ -1156,6 +1190,28 @@ class Session:
 
     def widget(self, node_id: str) -> Any:
         return self.scheme.widget_for_node(self.ids[node_id])
+
+    def redeliver_inputs(self, node_id: str) -> None:
+        node = self.ids[node_id]
+        widget = self.scheme.widget_for_node(node)
+        inputs = {
+            getattr(sig, "name", None): sig
+            for sig in vars(getattr(type(widget), "Inputs", object)).values()
+            if hasattr(sig, "handler")
+        }
+        delivered = False
+        for link in self.scheme.find_links(sink_node=node):
+            sig = inputs.get(link.sink_channel.name)
+            values = self.scheme.signal_manager.signals_on_link(link)
+            if sig is None or not values or not getattr(sig, "single", True):
+                continue  # multi-inputs take (index, value); leave those to the normal signal flow
+            value = values[-1].value
+            if hasattr(value, "value") and not hasattr(value, "domain"):
+                value = value.value  # LazyValue
+            getattr(widget, sig.handler)(value)
+            delivered = True
+        if delivered and hasattr(widget, "handleNewSignals"):
+            widget.handleNewSignals()
 
     def save(self, out: Path) -> None:
         from orangecanvas.scheme.readwrite import scheme_to_ows_stream
@@ -1481,6 +1537,10 @@ def cmd_build(args: argparse.Namespace) -> dict[str, Any]:
             settled = rt.wait_idle(session.scheme, args.timeout)
         if n.get("settings_after_data"):
             step["settings_after_data"] = apply_settings(widget, n["settings_after_data"])
+            # Many widgets only react to these values through their own views (e.g. Box Plot's variable
+            # lists). Re-delivering the input makes the widget store them in its context and rebuild from
+            # it - the same state a user's clicks would leave behind - without per-widget code.
+            session.redeliver_inputs(n["id"])
             _commit(widget)
             settled = rt.wait_idle(session.scheme, args.timeout)
         # Python Script re-runs on every new input; only a source script needs an explicit run.
