@@ -35,8 +35,9 @@ PyQtWebEngine). `import Orange` alone (no Qt) is enough for scripting with `Oran
 
 ## Option A: official installer
 
-Download from https://orangedatamining.com/download/ (unmodified mirror with `SHA256SUMS`:
-https://llmpool.net/down/orange/):
+Download from https://orangedatamining.com/download/ (unmodified mirror: file names and
+checksums in https://llmpool.net/down/orange/README.txt and `.../SHA256SUMS`; download URL =
+`https://llmpool.net/down/orange/<file name>`):
 - Windows: `Orange3-<ver>-x86_64.exe` (installer) or the `.zip` portable build.
 - macOS: the `arm64` dmg for Apple Silicon, `x86_64` for Intel. Drag Orange to Applications.
 
