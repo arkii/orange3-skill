@@ -23,7 +23,7 @@ Verified against Orange 3.41 / Orange3-Text 1.18. For anything not listed:
 | Select Rows | Data → Matching Data, Unmatched Data, Data | `conditions = [[col, op, value...]]` |
 | Data Sampler | Data → Data Sample, Remaining Data | `sampling_type = "FixedProportion"`, `sampleSizePercentage = 70`, `stratify = true`, `use_seed = true`. Random — not for time-ordered data |
 | Impute | Data → Data | default method is "average/most frequent"; for leakage-free pipelines feed imputation to learners via Preprocess → Preprocessor instead |
-| Preprocess | Data → Preprocessor, Preprocessed Data | `storedsettings` (complex; build the pipeline once in the GUI and copy it from `inspect`) |
+| Preprocess | Data → Preprocessor, Preprocessed Data | `storedsettings = { name = "", preprocessors = [["orange.preprocess.impute", {}], ["orange.preprocess.scale", { method = 2 }]] }` (scale `method`: 0 center, 1 scale by SD, 2 standardize, 3 to [0,1], 4 to [-1,1]). Wire `Preprocessor` → learner `Preprocessor` to fit it on training rows only |
 | Continuize / Discretize | Data → Data | one-hot encoding / binning |
 | Formula | Data → Data | new columns from expressions (set in GUI; or use Python Script) |
 | Column Statistics | Data → ... | quick per-column distribution and missing values (formerly Feature Statistics) |
@@ -43,6 +43,12 @@ Feed `Learner` into Test and Score.
 | Gradient Boosting | `method_index` (0 = scikit-learn, others = xgboost/catboost if installed) |
 | SVM, kNN, Naive Bayes, Neural Network, AdaBoost | defaults are reasonable for coursework |
 | Linear Regression | for numeric targets (scores switch to MSE/RMSE/MAE/R2) |
+
+Logistic Regression does not standardize features, so a small C over-shrinks small-scale columns (one
+real case: AUC 0.738 unscaled vs 0.766 standardized). Connect a Preprocess node to its `Preprocessor`
+input. A connected Preprocessor *replaces* the learner's built-in ones, including imputation, so put
+impute before scale or the learner fails with "Input X contains NaN". Tree and Gradient Boosting have no
+class-weight setting: on rare targets they may predict only the majority class at the 0.5 threshold.
 
 Class imbalance (e.g. fraud ≈ 10%): accuracy is misleading. Report AUC, recall, precision, F1;
 `class_weight = true` where available; read the Confusion Matrix per class. Threshold tuning is not

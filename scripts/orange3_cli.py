@@ -43,7 +43,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 # Orange add-ons that matter for typical business-analytics coursework.
 KNOWN_ADDONS = {
