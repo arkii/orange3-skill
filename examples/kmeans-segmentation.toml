@@ -1,0 +1,45 @@
+# Unsupervised segmentation: let k-Means pick k by silhouette, then profile the clusters.
+# Runs on Orange's built-in iris data (the species label is ignored while clustering):
+#   python scripts/orange3_cli.py build examples/kmeans-segmentation.toml -o /tmp/seg.ows --capture /tmp/seg-shots
+title = "Segmentation with k-Means"
+description = "File -> Select Columns (drop label) -> k-Means (k chosen by silhouette) -> Silhouette Plot / Box Plot / Data Table"
+
+links = [
+  ["data", "features"],
+  ["features", "km"],
+  ["km", "sil"],
+  ["km", "box"],
+  ["km", "table"],
+]
+
+[[nodes]]
+id = "data"
+widget = "File"
+title = "Load data"
+dataset = "iris"
+
+[[nodes]]
+id = "features"
+widget = "Select Columns"
+title = "Behaviour features only"
+roles = { ignore = ["iris"] }
+
+[[nodes]]
+id = "km"
+widget = "k-Means"
+title = "k-Means (k=2..6)"
+settings = { optimize_k = true, k_from = 2, k_to = 6, normalize = true }
+
+[[nodes]]
+id = "sil"
+widget = "Silhouette Plot"
+
+[[nodes]]
+id = "box"
+widget = "Box Plot"
+title = "Compare clusters"
+
+[[nodes]]
+id = "table"
+widget = "Data Table"
+title = "Cluster per row"

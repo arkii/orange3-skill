@@ -1,0 +1,65 @@
+# Supervised classification with an out-of-sample split decided by a rule
+# (here: age; for panel data use the year column, e.g. [["year", "<=", 2018]]).
+# Runs on Orange's built-in heart_disease data:
+#   python scripts/orange3_cli.py build examples/classification-holdout.toml -o /tmp/clf.ows --capture /tmp/clf-shots
+title = "Heart disease: three models on a rule-based hold-out"
+description = "File -> Select Columns -> Select Rows (train/test) -> LR / Tree / RF -> Test and Score (test on test data)"
+
+links = [
+  ["data", "roles"],
+  ["roles", "split"],
+  ["split", "score", "Matching Data", "Data"],
+  ["split", "score", "Unmatched Data", "Test Data"],
+  ["lr", "score"],
+  ["tree", "score"],
+  ["rf", "score"],
+  ["score", "cm"],
+  ["score", "roc"],
+]
+
+[[nodes]]
+id = "data"
+widget = "File"
+title = "Load data"
+dataset = "heart_disease"
+
+[[nodes]]
+id = "roles"
+widget = "Select Columns"
+title = "Target and features"
+roles = { target = "diameter narrowing" }
+
+[[nodes]]
+id = "split"
+widget = "Select Rows"
+title = "Train: age <= 55"
+conditions = [["age", "<=", 55]]
+
+[[nodes]]
+id = "lr"
+widget = "Logistic Regression"
+settings = { class_weight = true }
+
+[[nodes]]
+id = "tree"
+widget = "Tree"
+settings = { max_depth = 5 }
+
+[[nodes]]
+id = "rf"
+widget = "Random Forest"
+settings = { n_estimators = 200, use_random_state = true, class_weight = true }
+
+[[nodes]]
+id = "score"
+widget = "Test and Score"
+title = "Score on hold-out"
+settings = { resampling = "test_on_test" }
+
+[[nodes]]
+id = "cm"
+widget = "Confusion Matrix"
+
+[[nodes]]
+id = "roc"
+widget = "ROC Analysis"
