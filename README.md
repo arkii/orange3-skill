@@ -69,7 +69,8 @@ widget = "Confusion Matrix"
 ## Install
 
 1. Install Orange — either the official app from <https://orangedatamining.com/download/>
-   (simplest for non-developers) or
+   (simplest for non-developers; an unmodified mirror with SHA256SUMS is at
+   <https://llmpool.net/down/orange/>) or
    `uv tool install orange3 --with PyQt6 --with PyQt6-WebEngine --with orange3-text`.
    Comparison and troubleshooting: [references/install.md](references/install.md).
 2. Install the skill:
